@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio do Programador Escoteiro v2</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --grid-bg: #ffffff;
+            --player-color: #3b82f6;
+            --obstacle-color: #ef4444;
+            --tunnel-color: #10b981;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #1e3a8a;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            max-width: 1000px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Tabuleiro */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(8, 50px);
+            grid-template-rows: repeat(8, 50px);
+            gap: 2px;
+            background-color: #cbd5e1;
+            padding: 5px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .cell {
+            background-color: var(--grid-bg);
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Elementos do Jogo */
+        .player {
+            width: 35px;
+            height: 35px;
+            background-color: var(--player-color);
+            border-radius: 6px;
+            position: absolute;
+            transition: all 0.4s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        /* Seta indicativa de direção no jogador */
+        .player::after {
+            content: '▲';
+            color: white;
+            font-size: 14px;
+        }
+
+        .obstacle {
+            width: 40px;
+            height: 40px;
+            background-color: var(--obstacle-color);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            transition: opacity 0.3s ease;
+        }
+
+        .obstacle.destroyed {
+            opacity: 0.2;
+            background-color: #94a3b8;
+        }
+
+        .tunnel {
+            width: 42px;
+            height: 42px;
+            background-color: var(--tunnel-color);
+            border: 3px dashed #047857;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+
+        /* Painel de Controle */
+        .control-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            min-width: 300px;
+            flex: 1;
+        }
+
+        .command-group {
+            margin-bottom: 15px;
+        }
+
+        .command-group h3 {
+            margin: 0 0 8px 0;
+            color: #475569;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background-color: #e2e8f0;
+            color: #1e293b;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background-color: #cbd5e1;
+        }
+
+        button.action {
+            background-color: #2563eb;
+            color: white;
+            grid-column: span 2;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        button.action:hover {
+            background-color: #1d4ed8;
+        }
+
+        button.clear {
+            background-color: #ef4444;
+            color: white;
+        }
+        button.clear:hover {
+            background-color: #dc2626;
+        }
+
+        button.special {
+            background-color: #f59e0b;
+            color: white;
+        }
+        button.special:hover {
+            background-color: #d97706;
+        }
+
+        /* Lista de Códigos inseridos */
+        .code-area {
+            margin-top: 15px;
+            background: #1e1e24;
+            color: #a7f3d0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            min-height: 150px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .status {
+            margin-top: 15px;
+            font-weight: bold;
+            text-align: center;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1> Desafio da Lógica Escoteira</h1>
+
+    <div class="container">
+        <div class="grid-container" id="grid"></div>
+
+        <div class="control-panel">
+            <div class="command-group">
+                <h3> Movimentos</h3>
+                <div class="btn-grid">
+                    <button onclick="addCommand('passo')">1- Passo Curto (1)</button>
+                    <button onclick="addCommand('passada')">2- Passada Gd (2)</button>
+                    <button onclick="addCommand('pulo')">3- Pulo (3)</button>
+                </div>
+            </div>
+
+            <div class="command-group">
+                <h3>Rotações</h3>
+                <div class="btn-grid">
+                    <button onclick="addCommand('girar90D')">4- Girar 90° ➡️</button>
+                    <button onclick="addCommand('girar90E')">5- Girar 90° ⬅️</button>
+                    <button onclick="addCommand('girar180')">8- Girar 180° 🔄</button>
+                </div>
+            </div>
+
+            <div class="command-group">
+                <h3>Ferramentas</h3>
+                <div class="btn-grid">
+                    <button class="special" onclick="addCommand('remover Obstaculo')" style="grid-column: span 2;">9- Remover Obstáculo Frente</button>
+                </div>
+            </div>
+
+            <div class="btn-grid">
+                <button class="clear" onclick="clearCode()">Apagar Tudo</button>
+                <button class="action" onclick="runCode()">▶Executar Código</button>
+            </div>
+
+            <div class="code-area" id="codeArea">// Seu código aparecerá aqui...</div>
+            <div class="status" id="status"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configurações do Mapa (Grid 8x8: 0 a 7)
+        const gridSize = 8;
+        let player = { x: 0, y: 7, angle: 0 }; 
+        const tunnel = { x: 6, y: 1 };
+        
+        // Obstáculos iniciais
+        const initialObstacles = [
+            { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 2, y: 4 }, 
+            { x: 4, y: 2 }, { x: 5, y: 2 }, { x: 6, y: 2 }, 
+            { x: 4, y: 5 } 
+        ];
+        let dynamicObstacles = [];
+
+        let commandQueue = [];
+        let isExecuting = false;
+
+        // Inicializa o Tabuleiro Dinamicamente
+        function initGrid() {
+            dynamicObstacles = initialObstacles.map(o => ({ ...o, destroyed: false }));
+            
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.x = x;
+                    cell.dataset.y = y;
+
+                    // Posiciona Obstáculos
+                    const obsIndex = dynamicObstacles.findIndex(o => o.x === x && o.y === y);
+                    if (obsIndex !== -1) {
+                        const obs = document.createElement('div');
+                        obs.className = 'obstacle';
+                        obs.id = `obs-${x}-${y}`;
+                        obs.innerText = '🧱';
+                        cell.appendChild(obs);
+                    }
+
+                    // Posiciona o Túnel
+                    if (tunnel.x === x && tunnel.y === y) {
+                        const tun = document.createElement('div');
+                        tun.className = 'tunnel';
+                        tun.innerText = '🌀';
+                        cell.appendChild(tun);
+                    }
+
+                    gridEl.appendChild(cell);
+                }
+            }
+            renderPlayer();
+        }
+
+        function renderPlayer() {
+            const oldPlayer = document.querySelector('.player');
+            if (oldPlayer) oldPlayer.remove();
+
+            const targetCell = document.querySelector(`[data-x="${player.x}"][data-y="${player.y}"]`);
+            if (targetCell) {
+                const playerEl = document.createElement('div');
+                playerEl.className = 'player';
+                playerEl.style.transform = `rotate(${player.angle}deg)`;
+                targetCell.appendChild(playerEl);
+            }
+        }
+
+        function addCommand(type) {
+            if (isExecuting) return;
+            commandQueue.push(type);
+            updateCodeArea();
+        }
+
+        function updateCodeArea() {
+            const area = document.getElementById('codeArea');
+            if (commandQueue.length === 0) {
+                area.innerHTML = '// Seu código aparecerá aqui...';
+                return;
+            }
+            area.innerHTML = commandQueue.map((cmd, i) => `${i+1}. ${getCommandLabel(cmd)}`).join('<br>');
+        }
+
+        function getCommandLabel(type) {
+            if (type === 'passo') return 'andar_passo_curto();';
+            if (type === 'passada') return 'andar_passada_grande();';
+            if (type === 'pulo') return 'dar_pulo_longo();';
+            if (type === 'girar90D') return 'girar_graus(90);';
+            if (type === 'girar90E') return 'girar_graus(-90);';
+            if (type === 'girar45D') return 'girar_graus(45);';
+            if (type === 'girar45E') return 'girar_graus(-45);';
+            if (type === 'girar180') return 'girar_graus(180);';
+            return 'remover_obstaculo_frontal();';
+        }
+
+        function clearCode() {
+            if (isExecuting) return;
+            commandQueue = [];
+            updateCodeArea();
+            document.getElementById('status').innerText = '';
+            player = { x: 0, y: 7, angle: 0 };
+            initGrid();
+        }
+
+        async function runCode() {
+            if (isExecuting || commandQueue.length === 0) return;
+            isExecuting = true;
+            document.getElementById('status').innerText = '🤖 Executando lógica...';
+            document.getElementById('status').style.color = '#1e3a8a';
+
+            player = { x: 0, y: 7, angle: 0 };
+            initGrid();
+
+            for (let i = 0; i < commandQueue.length; i++) {
+                await new Promise(resolve => setTimeout(resolve, 600)); 
+                const success = executeSingleCommand(commandQueue[i]);
+                renderPlayer();
+
+                if (!success) {
+                    document.getElementById('status').innerText = '💥 BUG NO SISTEMA! Você colidiu ou saiu do mapa!';
+                    document.getElementById('status').style.color = 'var(--obstacle-color)';
+                    isExecuting = false;
+                    return;
+                }
+
+                if (player.x === tunnel.x && player.y === tunnel.y) {
+                    document.getElementById('status').innerText = '🏆 SISTEMA CONCLUÍDO! Chegou ao túnel!';
+                    document.getElementById('status').style.color = 'var(--tunnel-color)';
+                    isExecuting = false;
+                    return;
+                }
+            }
+
+            if (player.x !== tunnel.x || player.y !== tunnel.y) {
+                document.getElementById('status').innerText = '⚠️ Fim do código. O quadrado parou antes do túnel.';
+                document.getElementById('status').style.color = '#eab308';
+            }
+            isExecuting = false;
+        }
+
+        function executeSingleCommand(cmd) {
+            if (cmd.startsWith('girar')) {
+                if (cmd === 'girar90D') player.angle += 90;
+                if (cmd === 'girar90E') player.angle -= 90;
+                if (cmd === 'girar45D') player.angle += 45;
+                if (cmd === 'girar45E') player.angle -= 45;
+                if (cmd === 'girar180') player.angle += 180;
+                return true; 
+            }
+
+            let rad = (player.angle - 90) * (Math.PI / 180);
+            let dx = Math.round(Math.cos(rad));
+            let dy = Math.round(Math.sin(rad));
+
+            if (cmd === 'remover Obstaculo') {
+                let targetX = player.x + dx;
+                let targetY = player.y + dy;
+                
+                const obsIndex = dynamicObstacles.findIndex(o => o.x === targetX && o.y === targetY && !o.destroyed);
+                if (obsIndex !== -1) {
+                    dynamicObstacles[obsIndex].destroyed = true;
+                    const obsEl = document.getElementById(`obs-${targetX}-${targetY}`);
+                    if (obsEl) {
+                        obsEl.classList.add('destroyed');
+                        obsEl.innerText = '💨'; 
+                    }
+                }
+                return true; 
+            }
+
+            let steps = 0;
+            if (cmd === 'passo') steps = 1;
+            if (cmd === 'passada') steps = 2;
+            if (cmd === 'pulo') steps = 3;
+
+            for (let s = 0; s < steps; s++) {
+                player.x += dx;
+                player.y += dy;
+
+                if (player.x < 0 || player.x >= gridSize || player.y < 0 || player.y >= gridSize) {
+                    return false;
+                }
+
+                if (dynamicObstacles.some(o => o.x === player.x && o.y === player.y && !o.destroyed)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        window.onload = initGrid;
+    </script>
+</body>
+</html>
